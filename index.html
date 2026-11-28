@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>에슈르 빵집 딸기 케이크 도난 사건</title>
+<style>
+  :root {
+    --bg: #fff6ee;
+    --card: #ffffff;
+    --pink: #ff8fab;
+    --pink-dark: #e5668a;
+    --mint: #7fd8c3;
+    --brown: #6b4a3a;
+    --line: #f3d9c9;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--brown);
+    font-family: "Apple SD Gothic Neo", "Malgun Gothic", system-ui, sans-serif;
+    line-height: 1.6;
+  }
+  .wrap { max-width: 720px; margin: 0 auto; padding: 16px; }
+  h1 { font-size: 1.4rem; text-align: center; margin: 8px 0 2px; }
+  .sub { text-align: center; font-size: .9rem; opacity: .8; margin-bottom: 16px; }
+  .card {
+    background: var(--card);
+    border: 2px solid var(--line);
+    border-radius: 16px;
+    padding: 14px 16px;
+    margin-bottom: 14px;
+  }
+  .card h2 { font-size: 1.05rem; margin: 0 0 8px; }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr)); gap: 8px; }
+  button {
+    font: inherit;
+    color: var(--brown);
+    background: #ffeef3;
+    border: 2px solid var(--pink);
+    border-radius: 12px;
+    padding: 10px 8px;
+    cursor: pointer;
+  }
+  button:hover { background: #ffdce7; }
+  button.done { background: #e8f8f3; border-color: var(--mint); }
+  button.primary { background: var(--pink); color: #fff; font-weight: 700; }
+  button.primary:hover { background: var(--pink-dark); }
+  button:disabled { opacity: .45; cursor: not-allowed; }
+  #story, #log { white-space: pre-line; }
+  .clue {
+    background: #fff9e6;
+    border-left: 5px solid #ffd166;
+    border-radius: 8px;
+    padding: 6px 10px;
+    margin: 6px 0;
+    font-size: .95rem;
+  }
+  .empty { opacity: .6; font-size: .9rem; }
+  .say { background: #f4f0ff; border-radius: 12px; padding: 10px 12px; margin-top: 8px; }
+  .say b { display: block; margin-bottom: 2px; }
+  .hidden { display: none; }
+  .end { text-align: center; }
+  .end .big { font-size: 3rem; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>🍓 에슈르 빵집 딸기 케이크 도난 사건</h1>
+  <div class="sub">단서를 모아 범인을 찾아 주세요!</div>
+
+  <div class="card">
+    <h2>📖 사건 개요</h2>
+    <div id="story">오늘 아침, 에슈르 빵집에 큰일이 났어요!
+오늘 팔려고 만들어 둔 가장 인기 많은 딸기 케이크가 감쪽같이 사라졌답니다.
+에슈르 빵집 주인으로서 이 사건을 그냥 넘어갈 수 없어요.
+빵집을 조사하고, 용의자 4명의 이야기를 들어 보세요.</div>
+  </div>
+
+  <div class="card">
+    <h2>🔍 장소 조사</h2>
+    <div class="grid" id="places"></div>
+    <div id="placeResult"></div>
+  </div>
+
+  <div class="card">
+    <h2>💬 용의자 심문</h2>
+    <div class="grid" id="suspects"></div>
+    <div id="talk"></div>
+  </div>
+
+  <div class="card">
+    <h2>📝 추리 노트</h2>
+    <div id="notes"><div class="empty">아직 모은 단서가 없어요.</div></div>
+  </div>
+
+  <div class="card">
+    <h2>🕵️ 범인 지목</h2>
+    <div class="empty" id="accuseHint">세 장소를 모두 조사하면 범인을 지목할 수 있어요.</div>
+    <div class="grid" id="accuse"></div>
+    <div id="verdict"></div>
+  </div>
+
+  <div class="card end hidden" id="ending"></div>
+</div>
+
+<script>
+const places = [
+  { id: "kitchen", name: "🍞 주방", clues: [
+    "냉장고의 케이크 칸이 텅 비어 있다. 어제 마감할 때는 분명 있었는데, 일지엔 새벽 3시쯤 문이 열린 기록이 있다.",
+    "케이크 칸 앞 바닥에 연한 민트색 초코 가루가 떨어져 있다."
+  ]},
+  { id: "shelf", name: "🧁 진열대", clues: [
+    "딸기 케이크 자리에는 '오늘의 인기 1위!' 팻말만 덩그러니 남아 있다.",
+    "진열대 구석에는 민트초코빵이 어제도 그제도 팔리지 않고 쌓여 있다. 에르핀이 어제 저녁 7시에 산 크림빵 영수증이 계산대 옆에 있다."
+  ]},
+  { id: "back", name: "🚪 뒷문", clues: [
+    "뒷문 걸쇠가 안에서 열려 있다. 그리고 문턱에는 작고 반짝이는 날개 가루가 떨어져 있다. 요정의 것이다.",
+    "문 앞에 민트초코빵 부스러기가 떨어져 있다. 케이크를 들고 나가며 흘린 것 같다."
+  ]}
+];
+
+const suspects = [
+  { id: "erpin", name: "👑 에르핀", desc: "빵을 정말 좋아하는 요정 여왕", ans: [
+    ["어젯밤에 어디 있었어?", "어제 저녁 7시에 크림빵을 사 먹고 곧장 궁전으로 돌아가 잤어요. 요정 여왕은 일찍 자야 한답니다!"],
+    ["민트초코빵 어떻게 생각해?", "음... 나는 부드러운 크림빵이 더 좋아요. 그리고 딸기 케이크는 가게에서 갓 먹어야 제맛이죠. 몰래 가져가면 맛없잖아요?"]
+  ]},
+  { id: "ner", name: "⛪ 네르", desc: "요즘따라 단게 땡기는 사제장", ans: [
+    ["어젯밤에 어디 있었어?", "새벽 3시엔 성당에서 새벽 기도를 하고 있었어요. 다른 사제들이 다 봤을 거예요."],
+    ["민트초코빵 어떻게 생각해?", "솔직히 요즘 단 게 너무 땡겨서 딸기 케이크가 먹고 싶긴 했어요... 그래서 오늘 아침에 사러 왔다가 없어서 엄청 실망했답니다."]
+  ]},
+  { id: "shady", name: "👻 셰이디", desc: "장난을 좋아하는 유령", ans: [
+    ["어젯밤에 어디 있었어?", "히히, 새벽에 빵집 지붕 위에서 놀고 있었지! 그런데 뒷문으로 작은 그림자가 몰래 나가는 걸 봤어. 반짝반짝 날개가 있었고, 달콤한 민트 냄새가 났어!"],
+    ["민트초코빵 어떻게 생각해?", "나 말이야? 나는 벽도 통과하는 유령이라 뒷문이 필요 없는걸. 아, 내가 범인이라고 해 볼까? 히히, 농담이야!"]
+  ]},
+  { id: "patra", name: "🌿 파트라", desc: "민트 초코를 좋아하는 요정", ans: [
+    ["어젯밤에 어디 있었어?", "저... 저는 어제 일찍 자서 아무것도 몰라요. 정말이에요!"],
+    ["민트초코빵 어떻게 생각해?", "민트초코빵은 세상에서 제일 맛있는 빵이에요... 그런데 왜 아무도 안 사 가는 걸까요. 딸기 케이크만 매일 매진이고... (시무룩)"]
+  ]}
+];
+
+const hints = {
+  erpin: "에르핀은 영수증이 7시였어요. 새벽 3시와는 맞지 않는 것 같아요. 뒷문에 남은 단서를 다시 떠올려 보세요.",
+  ner: "네르는 새벽 기도 중이었고 증인도 많아요. 케이크가 먹고 싶었던 것과 훔친 것은 달라요.",
+  shady: "셰이디는 벽을 통과하는 유령이라 날개 가루를 남길 수 없어요. 오히려 목격자예요!"
+};
+
+const state = { visited: new Set(), clues: [], asked: new Set() };
+
+function el(tag, cls, text) {
+  const e = document.createElement(tag);
+  if (cls) e.className = cls;
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+function renderNotes() {
+  const box = document.getElementById("notes");
+  box.innerHTML = "";
+  if (!state.clues.length) {
+    box.appendChild(el("div", "empty", "아직 모은 단서가 없어요."));
+    return;
+  }
+  state.clues.forEach(c => box.appendChild(el("div", "clue", c)));
+}
+
+function addClue(text) {
+  if (!state.clues.includes(text)) state.clues.push(text);
+  renderNotes();
+}
+
+function checkAccuse() {
+  const ready = state.visited.size === places.length;
+  document.querySelectorAll("#accuse button").forEach(b => b.disabled = !ready);
+  document.getElementById("accuseHint").classList.toggle("hidden", ready);
+}
+
+const placesBox = document.getElementById("places");
+places.forEach(p => {
+  const b = el("button", "", p.name);
+  b.onclick = () => {
+    state.visited.add(p.id);
+    b.classList.add("done");
+    const out = document.getElementById("placeResult");
+    out.innerHTML = "";
+    p.clues.forEach(c => { out.appendChild(el("div", "clue", c)); addClue(c); });
+    checkAccuse();
+  };
+  placesBox.appendChild(b);
+});
+
+const susBox = document.getElementById("suspects");
+suspects.forEach(s => {
+  const b = el("button", "", s.name);
+  b.title = s.desc;
+  b.onclick = () => showTalk(s, b);
+  susBox.appendChild(b);
+});
+
+function showTalk(s, btn) {
+  btn.classList.add("done");
+  const talk = document.getElementById("talk");
+  talk.innerHTML = "";
+  talk.appendChild(el("div", "empty", s.desc));
+  const qs = el("div", "grid");
+  qs.style.marginTop = "8px";
+  const reply = el("div");
+  s.ans.forEach(([q, a]) => {
+    const qb = el("button", "", q);
+    qb.onclick = () => {
+      reply.innerHTML = "";
+      const say = el("div", "say");
+      say.appendChild(el("b", "", s.name));
+      say.appendChild(el("span", "", a));
+      reply.appendChild(say);
+      addClue(s.name + ": \"" + a + "\"");
+    };
+    qs.appendChild(qb);
+  });
+  talk.appendChild(qs);
+  talk.appendChild(reply);
+}
+
+const accBox = document.getElementById("accuse");
+suspects.forEach(s => {
+  const b = el("button", "primary", s.name + " 지목");
+  b.disabled = true;
+  b.onclick = () => accuse(s);
+  accBox.appendChild(b);
+});
+
+function accuse(s) {
+  const verdict = document.getElementById("verdict");
+  verdict.innerHTML = "";
+  if (s.id !== "patra") {
+    verdict.appendChild(el("div", "say", "❌ " + s.name + "는 범인이 아니에요! 힌트: " + hints[s.id]));
+    return;
+  }
+  document.querySelectorAll("#accuse button").forEach(b => b.disabled = true);
+  const end = document.getElementById("ending");
+  end.classList.remove("hidden");
+  end.innerHTML = "";
+  end.appendChild(el("div", "big", "🎉"));
+  end.appendChild(el("h2", "", "정답! 범인은 파트라였어요!"));
+  const story = el("div", "", "");
+  story.style.whiteSpace = "pre-line";
+  story.style.textAlign = "left";
+  story.textContent =
+"뒷문의 반짝이는 날개 가루, 흘린 민트초코빵 부스러기, 바닥의 민트색 가루. 그리고 알리바이가 없던 요정은 파트라뿐이었어요.\n\n" +
+"파트라는 울먹이며 고백했어요.\n" +
+"\"딸기 케이크는 매일 매진인데, 내 민트초코빵은 아무도 안 사 가서... 속상해서 그만 케이크를 숨겨 버렸어요. 잘못했어요.\"\n\n" +
+"케이크는 파트라의 집 상자에서 무사히 발견됐어요. 에슈르는 파트라를 혼내는 대신 이렇게 말했어요.\n" +
+"\"이번 주말엔 민트초코빵 시식회를 열어 보자! 다 같이 먹어 보면 인기가 생길지도 몰라.\"\n\n" +
+"에르핀은 크림빵과 함께 시식회에 참가하기로 했고, 네르는 케이크를 두 조각 먹었고, 셰이디는 신나서 장난을 쳤답니다.\n" +
+"그렇게 에슈르 빵집은 오늘도 평화로운 빵집으로 돌아왔어요. 🥐";
+  end.appendChild(story);
+  const again = el("button", "primary", "다시 하기");
+  again.style.marginTop = "12px";
+  again.onclick = () => location.reload();
+  end.appendChild(again);
+  end.scrollIntoView({ behavior: "smooth" });
+}
+</script>
+</body>
+</html>
